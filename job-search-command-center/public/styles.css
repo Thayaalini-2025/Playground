@@ -91,3 +91,10 @@ label textarea{margin-top:4px}
 /* shortlist cards */
 .job.sel{outline:2px solid var(--accent);outline-offset:2px}
 .job h3{margin-bottom:2px}
+/* review */
+.mv{font-size:11px;color:var(--accent);margin-left:6px;cursor:help}
+.diff .mv{display:inline}
+.paper .mv{display:none}
+.diff.paper .mv{display:inline}
+a.btn{display:inline-block;color:var(--ink)}
+.sw input{width:auto}

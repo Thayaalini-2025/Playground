@@ -28,7 +28,7 @@ A web app that does the legwork of job hunting and hands you a **finished applic
 | 1 | Resume upload and profile (PDF/DOCX) | Parse, check and correct | ✅ |
 | 2 | Automated job search with filters | Remotive, Arbeitnow, The Muse + offline sample feed | ✅ |
 | 3 | Shortlist with match score | Explainable deterministic score, one-click decisions, keyboard shortcuts | ✅ |
-| 4 | Tailored resume + diff + PDF/DOCX export | – | ⬜ |
+| 4 | Tailored resume + diff + PDF/DOCX export | Deterministic tailoring, optional guarded AI summary | ✅ |
 | 5 | Tailored cover letter | – | ⬜ |
 | 6 | Review and revise loop with version history | – | ⬜ |
 | 7 | Application form assistance | Basic (sheet + copy buttons) | ⬜ |
@@ -82,3 +82,11 @@ Fully automatic submission, remembering *Not interested* jobs across searches, a
 ## How the match score works
 
 Scores are computed by rules, not by an AI, so each one can be explained (`server/match.js`): 45% skills overlap, 25% title fit, 20% seniority fit and 10% years of experience. A keyword counts as "yours" only if it appears somewhere in your profile, and anything the posting asks for that your profile lacks is shown as **Missing**. That list is also what the tailoring step is not allowed to add.
+
+## How tailoring stays truthful
+
+`server/tailor.js` follows three rules:
+
+1. **Deterministic first.** It reorders your skills and bullets so what the job asks for comes first, and adds one "Strengths include…" line to the summary. Every added word comes from your own profile (or is directly implied, e.g. A/B testing → experimentation) and carries a "Source" tooltip. Your roles, dates, numbers and bullet wording are never changed.
+2. **Skills you lack are never added.** They stay in the **Missing** list (e.g. dbt) and are not highlighted as matches.
+3. **AI is optional and fenced in.** If an LLM is configured it may rewrite the summary only. The result must pass `findInventions()`: no vocabulary skill, number or employer that is absent from the profile. If it fails, the safe version is used and the review screen says so.

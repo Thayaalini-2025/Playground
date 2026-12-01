@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { profileRouter } from './routes/profile.js';
 import { jobsRouter } from './routes/jobs.js';
+import { draftsRouter } from './routes/drafts.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -13,6 +14,7 @@ export function createApp({ searchOptions } = {}) {
   // feature routers are mounted here, one per commit
   app.use('/api', profileRouter);
   app.use('/api', jobsRouter(searchOptions));
+  app.use('/api', draftsRouter);
   app.use(express.static(path.join(root, 'public')));
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
   app.use((err, _req, res, _next) => {

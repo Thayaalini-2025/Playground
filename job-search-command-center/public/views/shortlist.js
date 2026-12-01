@@ -76,7 +76,7 @@ async function decide(card, want) {
   yes.setAttribute('aria-pressed', next === 'interested');
   no.setAttribute('aria-pressed', next === 'not_interested');
   card.classList.toggle('dim', next === 'not_interested');
-  if (next === 'interested') toast('Marked interested.');
+  if (next === 'interested') toast('Marked interested. Its application is in your Review queue.');
   refreshSummary();
 }
 

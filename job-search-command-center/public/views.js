@@ -2,6 +2,6 @@
 const soon = el => { el.innerHTML = '<p class="meta">Coming up.</p>'; };
 export { profile } from './views/profile.js';
 export { shortlist } from './views/shortlist.js';
-export const review = soon;
+export { review } from './views/review.js';
 export const apps = soon;
 export const learned = soon;

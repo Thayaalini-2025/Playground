@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { get, save } from '../store.js';
 import { searchJobs, deriveQuery } from '../jobs/search.js';
 import { withMatch } from '../match.js';
+import { ensureDraft, dropDraft } from '../drafts.js';
 
 // Jobs as the UI sees them: scored against the current profile, best first, with the user's decision.
 export function view(db) {
@@ -46,7 +47,7 @@ export function jobsRouter(searchOptions = {}) {
   });
 
   // One click: Interested / Not interested. Sending null clears the choice.
-  r.put('/jobs/:id/decision', (req, res) => {
+  r.put('/jobs/:id/decision', async (req, res) => {
     const db = get();
     const id = req.params.id;
     if (!db.jobs.some(j => j.id === id)) return res.status(404).json({ error: 'Job not found.' });
@@ -54,7 +55,11 @@ export function jobsRouter(searchOptions = {}) {
     if (![null, 'interested', 'not_interested'].includes(d)) return res.status(400).json({ error: 'Invalid decision.' });
     if (d) db.decisions[id] = d; else delete db.decisions[id];
     save();
-    res.json({ id, decision: d });
+    // Interested starts preparing the application; anything else discards unfinished work.
+    let draftId = null;
+    if (d === 'interested') draftId = (await ensureDraft(id))?.id || null;
+    else dropDraft(id);
+    res.json({ id, decision: d, draftId });
   });
 
   // Numbers for the sidebar badges and the pipeline line in the header.

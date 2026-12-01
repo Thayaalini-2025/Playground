@@ -31,7 +31,7 @@ export function keywordsIn(text) {
 }
 
 // Having the first skill truthfully covers the second (A/B testing is experimentation).
-const IMPLIES = { 'A/B testing': ['Experimentation'], 'Power BI': ['Data visualization'], Tableau: ['Data visualization'] };
+export const IMPLIES = { 'A/B testing': ['Experimentation'], 'Power BI': ['Data visualization'], Tableau: ['Data visualization'] };
 export function skillsYouHave(p) {
   const have = new Set(keywordsIn(profileText(p)));
   for (const k of [...have]) (IMPLIES[k] || []).forEach(x => have.add(x));
