@@ -4,6 +4,7 @@ import { tailorResume } from './tailor.js';
 import { writeCover } from './cover.js';
 import { parseNote, mergeOpts } from './revise.js';
 import { configured } from './llm.js';
+import { buildAnswers } from './answers.js';
 import { VOCAB, keywordsIn, skillsYouHave } from './match.js';
 
 // Words in the posting worth highlighting next to the document: the ones the profile truthfully covers.
@@ -59,7 +60,8 @@ export async function ensureDraft(jobId) {
   const job = db.jobs.find(j => j.id === jobId);
   if (!job || !db.profile) return null;
   const v = await generateVersion(db.profile, job);
-  const draft = { id: uid('draft'), jobId, status: 'review', createdAt: v.createdAt, versions: [{ n: 1, ...v }] };
+  const answers = await buildAnswers(db.profile, job); // form answers live on the draft, not per version
+  const draft = { id: uid('draft'), jobId, status: 'review', createdAt: v.createdAt, versions: [{ n: 1, ...v }], answers };
   db.drafts.push(draft);
   save();
   return draft;

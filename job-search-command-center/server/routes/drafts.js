@@ -4,6 +4,7 @@ import { buildDiff, diffWords } from '../tailor.js';
 import { highlightTerms, draftSummary, reviseDraft } from '../drafts.js';
 import { resumeToPdf, resumeToDocx, textToPdf, textToDocx, CONTENT_TYPES, safeName } from '../export.js';
 import { scoreJob } from '../match.js';
+import { factFields, customQuestion, SENSITIVE } from '../answers.js';
 
 export const draftsRouter = Router();
 
@@ -35,6 +36,8 @@ draftsRouter.get('/drafts/:id', (req, res) => {
     job: { ...job, match: scoreJob(job, db.profile) },
     highlights: highlightTerms(job, db.profile),
     resume: { diff: buildDiff(db.profile, version.resume), data: version.resume },
+    answers: draft.answers || [],
+    facts: factFields(db.profile),
     cover: {
       paragraphs: version.cover.paragraphs,
       // from v2 on, show what changed since the previous version
@@ -108,4 +111,28 @@ draftsRouter.post('/drafts/:id/cancel', (req, res) => {
   delete db.decisions[draft.jobId]; // back on the shortlist, undecided
   save();
   res.json({ status: 'cancelled' });
+});
+
+// ---- form answers (editable until the application is approved or cancelled) ----
+draftsRouter.put('/drafts/:id/answers/:qid', (req, res) => {
+  const draft = get().drafts.find(d => d.id === req.params.id);
+  if (!draft) return res.status(404).json({ error: 'Application not found.' });
+  const a = (draft.answers || []).find(x => x.id === req.params.qid);
+  if (!a) return res.status(404).json({ error: 'Question not found.' });
+  if (SENSITIVE.test(a.q)) return res.status(400).json({ error: 'Sensitive questions are not stored. Answer it on the form itself.' });
+  const text = String(req.body?.a ?? '').slice(0, 4000);
+  if (text !== a.a) { a.a = text; a.edited = true; a.source = 'Your words'; }
+  save();
+  res.json({ answer: a });
+});
+
+draftsRouter.post('/drafts/:id/questions', (req, res) => {
+  const draft = get().drafts.find(d => d.id === req.params.id);
+  if (!draft) return res.status(404).json({ error: 'Application not found.' });
+  const q = String(req.body?.q || '').trim();
+  if (q.length < 5) return res.status(400).json({ error: 'Type the question as it appears on the form.' });
+  const item = customQuestion(q.slice(0, 500));
+  (draft.answers ||= []).push(item);
+  save();
+  res.json({ answer: item });
 });

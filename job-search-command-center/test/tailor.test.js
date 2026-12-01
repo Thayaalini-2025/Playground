@@ -288,3 +288,56 @@ test('cancel returns the job to the shortlist, undecided', async () => {
     assert.equal((await call(`/drafts/${again.draftId}`, null, 'GET')).draft.status, 'review');
   } finally { s.close(); }
 });
+
+// ---------- feature 7: application form assistance (Basic) ----------
+const { factFields, commonQuestions, customQuestion } = await import('../server/answers.js');
+
+test('fact fields come from the profile; unknowns are left for the user', () => {
+  const f = Object.fromEntries(factFields(profile).map(x => [x.id, x]));
+  assert.equal(f.name.value, 'Alex Sample');
+  assert.equal(f.company.value, 'Ledgerline');
+  assert.ok(+f.years.value >= 6);
+  assert.equal(f.linkedin.value, '');
+  assert.match(f.linkedin.note, /yourself/);
+});
+
+test('drafted answers are truthful; salary and work authorization are left to the user', () => {
+  const qs = commonQuestions(profile, job('nw-1'));
+  const why = qs.find(q => /why/i.test(q.q));
+  assert.match(why.a, /Senior Product Analyst role at Northwind Labs/);
+  assert.deepEqual(findInventions(why.a, profile, { allowNames: ['Northwind Labs'] }), []);
+  const salary = qs.find(q => /salary/i.test(q.q));
+  assert.equal(salary.a, '');
+  assert.match(salary.note, /\$105–125k/);
+  assert.equal(qs.find(q => /went wrong/.test(q.q)).kind, 'story');
+});
+
+test('sensitive questions are never answered', () => {
+  for (const q of ['What is your SIN?', 'Date of birth', 'Do you have a disability?', 'Gender identity']) {
+    const c = customQuestion(q);
+    assert.equal(c.kind, 'you', q);
+    assert.match(c.note, /Sensitive/);
+  }
+  assert.equal(customQuestion('Describe a project you are proud of').kind, 'story');
+});
+
+test('answers API: edit, add question, refuse sensitive storage', async () => {
+  const s = createApp({ searchOptions: { sources: [] } }).listen(0);
+  const base = `http://localhost:${s.address().port}/api`;
+  const call = async (p, b, m = 'POST') => { const r = await fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined }); return { status: r.status, body: await r.json() }; };
+  try {
+    await call('/profile/sample');
+    await call('/search');
+    const { body: { draftId } } = await call(`/jobs/${encodeURIComponent('sample:nw-1')}/decision`, { decision: 'interested' }, 'PUT');
+    const d = (await call(`/drafts/${draftId}`, null, 'GET')).body;
+    assert.equal(d.answers.length, 5);
+    assert.equal(d.facts.find(f => f.id === 'email').value, 'alex@example.com');
+    const qid = d.answers[0].id;
+    const ed = await call(`/drafts/${draftId}/answers/${qid}`, { a: 'My own words.' }, 'PUT');
+    assert.equal(ed.body.answer.edited, true);
+    assert.equal((await call(`/drafts/${draftId}/questions`, { q: 'hi' })).status, 400);
+    const added = await call(`/drafts/${draftId}/questions`, { q: 'What is your SIN number?' });
+    assert.equal(added.body.answer.kind, 'you');
+    assert.equal((await call(`/drafts/${draftId}/answers/${added.body.answer.id}`, { a: '123' }, 'PUT')).status, 400);
+  } finally { s.close(); }
+});

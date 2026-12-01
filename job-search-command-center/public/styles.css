@@ -100,3 +100,11 @@ a.btn{display:inline-block;color:var(--ink)}
 .sw input{width:auto}
 .paper .src{border-bottom:1px dotted var(--line);cursor:help}
 .diff .src{border-bottom:0}
+/* form answers + application sheet */
+.qa{font-family:var(--ui);font-size:15px;margin-bottom:18px}
+.qa h5{margin:16px 0 6px}
+.qa .copy{padding:4px 14px;font-size:13px}
+.sheet{max-width:820px}
+.facts{min-width:0}
+.facts td{white-space:normal;padding:10px 8px}
+.ask input{margin:8px 0 0}

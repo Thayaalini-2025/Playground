@@ -41,8 +41,55 @@ function coverHtml(d) {
   return c.paragraphs.map(p => `<p style="white-space:pre-wrap"${p.source ? ` class="src" title="${esc(p.source)}"` : ''}>${esc(p.text)}</p>`).join('');
 }
 
+const copyBtn = text => (text ? `<button class="btn copy" data-copy="${esc(text)}">Copy</button>` : '');
+
+function answerHtml(a, editable) {
+  const flag = a.kind === 'story' && !a.a ? '<p class="flag meta">No matching story in your profile yet. Write it in your own words below.</p>'
+    : a.note ? `<p class="flag meta">${esc(a.note)}</p>` : '';
+  const sensitive = a.kind === 'you' && /Sensitive/.test(a.note || '');
+  return `<div class="qa" data-q="${esc(a.id)}"><h5>${esc(a.q)}</h5>${flag}
+    ${sensitive ? '' : editable
+      ? `<textarea class="ans" rows="3" placeholder="Your answer">${esc(a.a)}</textarea>`
+      : `<p>${esc(a.a) || '<span class="meta">Left blank</span>'}</p>`}
+    <div class="row" style="justify-content:space-between;align-items:center"><span class="meta">${esc(a.source || '')}</span>${sensitive ? '' : copyBtn(a.a)}</div></div>`;
+}
+
+function answersHtml(d) {
+  const editable = d.draft.status === 'review';
+  return `<h2>Form answers</h2>
+    <p class="meta" style="font-family:var(--ui)">Edit anything. Sensitive or voluntary self-identification questions are left for you to answer on the form; this tool never stores them.</p>
+    ${d.answers.map(a => answerHtml(a, editable)).join('')}
+    ${editable ? `<div class="ask"><b>Add a question from the form</b><input id="newq" placeholder="Paste the question exactly as it appears"><button class="btn primary" id="addq" style="margin-top:8px">Add question</button></div>` : ''}`;
+}
+
 function docFor(d) {
-  return tab === 'cov' ? coverHtml(d) : resumeHtml(d);
+  return tab === 'cov' ? coverHtml(d) : tab === 'ans' ? answersHtml(d) : resumeHtml(d);
+}
+
+// After approval: everything needed to fill in the real form, with copy buttons. The user presses Submit.
+function sheetHtml(d) {
+  const n = d.approvedVersion;
+  const dl = (kind, ext) => `<a class="btn" href="/api/drafts/${esc(current)}/${kind}.${ext}?v=${n}">${kind === 'cover' ? 'Cover letter' : 'Resume'} ${ext.toUpperCase()}</a>`;
+  return `<div class="cards sheet">
+    <div class="pane"><h4>Step 1 · Open the application page</h4>
+      <p style="margin:0 0 12px">${esc(d.job.title)} at ${esc(d.job.company)}. Nothing is sent from here. You check the form and press Submit yourself.</p>
+      <a class="btn primary" href="${esc(d.job.url)}" target="_blank" rel="noopener noreferrer">Open application page</a></div>
+    <div class="pane"><h4>Step 2 · Attach your approved documents (v${n})</h4>
+      <div class="row">${dl('resume', 'pdf')}${dl('resume', 'docx')}${dl('cover', 'pdf')}${dl('cover', 'docx')}<button class="btn copy" data-copy="${esc(d.cover.paragraphs.map(p => p.text).join('\n\n'))}">Copy cover letter text</button></div></div>
+    <div class="pane"><h4>Step 3 · Your details</h4>
+      <table class="facts">${d.facts.map(f => `<tr><td class="meta">${esc(f.label)}</td><td>${f.value ? esc(f.value) : `<span class="amber">${esc(f.note)}</span>`}</td><td style="text-align:right">${copyBtn(f.value)}</td></tr>`).join('')}</table></div>
+    <div class="pane"><h4>Step 4 · Answers</h4>${d.answers.map(a => answerHtml(a, false)).join('')}</div>
+    <div class="row"><button class="btn" id="back">Back to queue</button></div>
+  </div>`;
+}
+
+function readyList(drafts) {
+  if (!drafts.length) return '';
+  return `<h4 class="meta" style="margin:28px 0 10px">Approved · ready for you to submit</h4><div class="cards">${drafts.map(d => `
+    <div class="pane row" style="justify-content:space-between;align-items:center">
+      <div><b>${esc(d.title)}</b><div class="meta">${esc(d.company)}</div></div>
+      <button class="btn" data-open="${esc(d.id)}">Application sheet</button>
+    </div>`).join('')}</div>`;
 }
 
 function list(drafts) {
@@ -58,7 +105,14 @@ function list(drafts) {
 }
 
 async function detail(el, ctx) {
-  const d = await api(`/drafts/${current}${ver ? `?v=${ver}` : ''}`);
+  let d = await api(`/drafts/${current}${ver ? `?v=${ver}` : ''}`);
+  if (d.draft.status === 'approved') {
+    if (d.version.n !== d.approvedVersion) d = await api(`/drafts/${current}?v=${d.approvedVersion}`);
+    $('#title').textContent = `Apply · ${d.job.title}, ${d.job.company}`;
+    el.innerHTML = sheetHtml(d);
+    $('#back').onclick = () => { current = null; ver = null; review(el, ctx); };
+    return;
+  }
   ver = d.version.n;
   $('#title').textContent = `Review · ${d.job.title}, ${d.job.company}`;
   const m = d.job.match;
@@ -69,16 +123,16 @@ async function detail(el, ctx) {
         ${m && m.missing.length ? `${esc(m.missing.join(', '))} ${m.missing.length > 1 ? 'were' : 'was'} not found in your profile, so ${m.missing.length > 1 ? 'they were' : 'it was'} left out.` : ''}</p>
       <p class="meta"><a href="${esc(d.job.url)}" target="_blank" rel="noopener noreferrer">View original posting</a></p></div>
     <div class="pane">
-      <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${tab === 'res'}" data-t="res">Resume</button><button class="tab" role="tab" aria-selected="${tab === 'cov'}" data-t="cov">Cover letter</button>
+      <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${tab === 'res'}" data-t="res">Resume</button><button class="tab" role="tab" aria-selected="${tab === 'cov'}" data-t="cov">Cover letter</button><button class="tab" role="tab" aria-selected="${tab === 'ans'}" data-t="ans">Form answers</button>
         <label class="sw"><input type="checkbox" id="diffsw" ${showDiff ? 'checked' : ''}> Show changes</label></div>
       ${d.version.warnings.map(w => `<p class="meta flag">${esc(w)}</p>`).join('')}
       <div class="paper ${showDiff ? 'diff' : ''}" id="doc">${docFor(d)}</div>
     </div>
     <div class="pane"><h4>Version</h4>
       <select class="ver" id="versel">${d.versions.slice().reverse().map(v => `<option value="${v.n}"${v.n === ver ? ' selected' : ''}>v${v.n} · ${esc(v.note ? `“${v.note}”` : 'first draft')}</option>`).join('')}</select>
-      <h4>Download the ${tab === 'cov' ? 'cover letter' : 'resume'}</h4>
+      ${tab === 'ans' ? '' : `<h4>Download the ${tab === 'cov' ? 'cover letter' : 'resume'}</h4>
       <div class="row"><a class="btn" href="/api/drafts/${esc(current)}/${tab === 'cov' ? 'cover' : 'resume'}.pdf?v=${ver}">PDF</a><a class="btn" href="/api/drafts/${esc(current)}/${tab === 'cov' ? 'cover' : 'resume'}.docx?v=${ver}">DOCX</a>
-        ${tab === 'cov' ? '<button class="btn" id="copycov">Copy text</button>' : ''}</div>
+        ${tab === 'cov' ? '<button class="btn" id="copycov">Copy text</button>' : ''}</div>`}
       ${d.version.messages.length ? `<div class="ask" style="margin:16px 0 0">${d.version.messages.map(m => `<p class="meta" style="margin:2px 0">${esc(m)}</p>`).join('')}</div>` : ''}
       ${d.draft.status === 'review' ? `
         <h4 style="margin-top:20px">Request changes</h4>
@@ -96,6 +150,15 @@ async function detail(el, ctx) {
   };
   $('#back').onclick = () => { current = null; ver = null; review(el, ctx); };
   if (d.draft.status !== 'review') return;
+  // form answers: save on change, add questions from the real form
+  $$('.qa textarea.ans').forEach(t => t.onchange = async () => {
+    try { await api(`/drafts/${current}/answers/${t.closest('.qa').dataset.q}`, { method: 'PUT', json: { a: t.value } }); toast('Answer saved.'); }
+    catch (e) { toast(e.message); }
+  });
+  if ($('#addq')) $('#addq').onclick = async () => {
+    try { await api(`/drafts/${current}/questions`, { json: { q: $('#newq').value } }); await detail(el, ctx); }
+    catch (e) { toast(e.message); }
+  };
   $$('[data-chip]').forEach(c => c.onclick = () => {
     const n = $('#note');
     n.value = [n.value.trim(), `${c.dataset.chip.toLowerCase()}${tab === 'cov' ? ' cover letter' : ''}`].filter(Boolean).join('; ');
@@ -130,9 +193,17 @@ export async function review(el, ctx) {
   }
   $('#title').textContent = 'Review queue';
   const { drafts } = await api('/drafts');
-  el.innerHTML = list(drafts.filter(d => d.status === 'review'));
+  el.innerHTML = list(drafts.filter(d => d.status === 'review')) + readyList(drafts.filter(d => d.status === 'approved'));
   $$('[data-open]').forEach(b => b.onclick = () => { current = b.dataset.open; ver = null; tab = 'res'; review(el, ctx); });
   refreshSummary();
 }
+
+// One copy handler for every Copy button on this page.
+document.addEventListener('click', async e => {
+  const b = e.target.closest('#review [data-copy]');
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); toast('Copied.'); }
+  catch { toast('Could not copy. Select the text instead.'); }
+});
 
 export const openDraft = id => { current = id; ver = null; tab = 'res'; };

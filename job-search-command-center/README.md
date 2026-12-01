@@ -31,7 +31,7 @@ A web app that does the legwork of job hunting and hands you a **finished applic
 | 4 | Tailored resume + diff + PDF/DOCX export | Deterministic tailoring, optional guarded AI summary | ✅ |
 | 5 | Tailored cover letter | Grounded template, optional guarded AI letter, PDF/DOCX/copy | ✅ |
 | 6 | Review and revise loop with version history | Approve / Request changes / Cancel, every version and note kept | ✅ |
-| 7 | Application form assistance | Basic (sheet + copy buttons) | ⬜ |
+| 7 | Application form assistance | Basic: application sheet, copy buttons, link to the form | ✅ |
 | 8 | Learning memory | Basic (Q&A bank + style rules), plus a "What I've learned" page | ⬜ |
 | 9 | Application tracking + CSV export | – | ⬜ |
 
