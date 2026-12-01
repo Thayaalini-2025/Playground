@@ -23,6 +23,12 @@ Playground/
 └── ...
 ```
 
+### Projects
+
+| Folder | What it is |
+|--------|------------|
+| [`job-search-command-center/`](job-search-command-center/) | Hackathon build: searches jobs, tailors resume and cover letter, and tracks applications. You review and press Submit. |
+
 Suggested convention: `<language>-<topic>`, e.g. `python-web-scraper` or `js-canvas-doodles`.
 
 ## 🚀 Getting started
