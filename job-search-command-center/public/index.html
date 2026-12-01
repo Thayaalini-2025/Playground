@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Job Search Command Center</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<aside>
+  <div class="brand">Command Center</div>
+  <button class="nav" data-v="profile" aria-current="true">Profile</button>
+  <button class="nav" data-v="shortlist">Shortlist <span class="badge" id="b-shortlist" hidden></span></button>
+  <button class="nav" data-v="review">Review queue <span class="badge" id="b-review" hidden></span></button>
+  <button class="nav" data-v="apps">Applications</button>
+  <button class="nav" data-v="learned">What I’ve learned</button>
+  <div class="guard">Nothing is sent without your approval. You press Submit.</div>
+</aside>
+<main>
+  <header>
+    <h1 id="title">Profile</h1>
+    <div class="pipe" id="pipe"></div>
+    <button class="btn" id="theme">Dark mode</button>
+  </header>
+  <section class="view on" id="profile"></section>
+  <section class="view" id="shortlist"></section>
+  <section class="view" id="review"></section>
+  <section class="view" id="apps"></section>
+  <section class="view" id="learned"></section>
+</main>
+<div class="toast" id="toast"><span id="tmsg"></span></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

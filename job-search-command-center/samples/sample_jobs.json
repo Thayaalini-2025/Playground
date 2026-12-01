@@ -1,0 +1,62 @@
+[
+  {
+    "id": "nw-1", "title": "Senior Product Analyst", "company": "Northwind Labs", "location": "Remote, Canada",
+    "workMode": "remote", "salaryText": "$105–125k", "url": "https://example.com/jobs/northwind-senior-product-analyst",
+    "postedAt": "2026-11-28T09:00:00Z", "tags": ["analytics", "product"],
+    "description": "We're hiring a Senior Product Analyst to own experimentation and reporting for our growth team. You'll partner with product managers, design A/B tests and write SQL against our warehouse.\n\nResponsibilities\n• Design and analyse A/B tests and report results to stakeholders\n• Build SQL-based reporting used by product and data engineering\n• Translate findings into clear recommendations\n\nRequirements\n• 5+ years in analytics\n• Strong SQL and experience with A/B testing\n• Excellent stakeholder communication\n• Nice to have: dbt"
+  },
+  {
+    "id": "cedar-1", "title": "Data & Insights Lead", "company": "Cedar Health Tech", "location": "Calgary, AB (Hybrid)",
+    "workMode": "hybrid", "url": "https://example.com/jobs/cedar-data-insights-lead",
+    "postedAt": "2026-11-27T09:00:00Z", "tags": ["analytics", "leadership", "healthcare"],
+    "description": "Lead a team of three analysts and build the company's KPI framework. You will work with executives to define metrics and turn data into decisions.\n\nResponsibilities\n• Lead and mentor analysts\n• Design the company KPI framework and dashboards\n• Present insights to executives\n\nRequirements\n• Team leadership experience\n• KPI design and stakeholder reporting\n• SQL and Tableau\n• Healthcare domain knowledge is an asset"
+  },
+  {
+    "id": "foothills-1", "title": "Business Intelligence Developer", "company": "Foothills Energy", "location": "Calgary, AB (Onsite)",
+    "workMode": "onsite", "salaryText": "$85–100k", "url": "https://example.com/jobs/foothills-bi-developer",
+    "postedAt": "2026-11-25T09:00:00Z", "tags": ["bi", "energy"],
+    "description": "Build dashboards and data models for operations teams in our Calgary head office.\n\nResponsibilities\n• Build dashboards and data models\n• Write SQL to support operations reporting\n\nRequirements\n• SQL and dashboard development\n• Power BI and DAX experience\n• Tableau is a plus"
+  },
+  {
+    "id": "orbit-1", "title": "Data Analyst", "company": "Orbit Analytics", "location": "Remote, North America",
+    "workMode": "remote", "salaryText": "$80,000 - $95,000", "url": "https://example.com/jobs/orbit-data-analyst",
+    "postedAt": "2026-11-29T09:00:00Z", "tags": ["analytics"],
+    "description": "Support customer success and product teams with SQL, Python and Tableau reporting.\n\nResponsibilities\n• Automate monthly reporting with SQL and Python\n• Present findings to stakeholders\n\nRequirements\n• 2+ years as an analyst\n• SQL, Python and Tableau\n• Clear written communication"
+  },
+  {
+    "id": "harbor-1", "title": "BI Analyst", "company": "Harbor Retail", "location": "Vancouver, BC (Hybrid)",
+    "workMode": "hybrid", "salaryText": "$75–90k", "url": "https://example.com/jobs/harbor-bi-analyst",
+    "postedAt": "2026-11-20T09:00:00Z", "tags": ["bi", "retail"],
+    "description": "Own weekly sales reporting for a growing retail group.\n\nRequirements\n• SQL and Excel\n• Tableau or Power BI\n• Stakeholder reporting to merchandising teams"
+  },
+  {
+    "id": "summit-1", "title": "Lead Product Analyst", "company": "Summit Labs", "location": "Toronto, ON (Hybrid)",
+    "workMode": "hybrid", "salaryText": "$120–145k", "url": "https://example.com/jobs/summit-lead-product-analyst",
+    "postedAt": "2026-11-26T09:00:00Z", "tags": ["analytics", "leadership"],
+    "description": "Lead experimentation strategy across three product squads.\n\nRequirements\n• 7+ years in product analytics\n• A/B testing at scale and SQL\n• Experience managing analysts\n• Python"
+  },
+  {
+    "id": "pine-1", "title": "Junior Data Analyst", "company": "Pinecone Studio", "location": "Remote, Canada",
+    "workMode": "remote", "salaryText": "$55–65k", "url": "https://example.com/jobs/pine-junior-data-analyst",
+    "postedAt": "2026-11-24T09:00:00Z", "tags": ["analytics"],
+    "description": "Entry-level role supporting our marketing team with SQL queries and Excel reports.\n\nRequirements\n• 0-2 years of experience\n• SQL and Excel"
+  },
+  {
+    "id": "maple-1", "title": "Registered Nurse", "company": "Maple Care Clinic", "location": "Calgary, AB (Onsite)",
+    "workMode": "onsite", "salaryText": "$85–100k", "url": "https://example.com/jobs/maple-registered-nurse",
+    "postedAt": "2026-11-27T09:00:00Z", "tags": ["healthcare"],
+    "description": "Provide patient care in a busy outpatient clinic.\n\nRequirements\n• Current nursing registration\n• Strong bedside manner"
+  },
+  {
+    "id": "atlas-1", "title": "Analytics Engineer", "company": "Atlas Software", "location": "Remote, Worldwide",
+    "workMode": "remote", "salaryText": "$110–130k", "url": "https://example.com/jobs/atlas-analytics-engineer",
+    "postedAt": "2026-11-30T09:00:00Z", "tags": ["analytics", "engineering"],
+    "description": "Build and maintain our dbt models and the metrics layer used by analysts.\n\nRequirements\n• Advanced SQL and dbt\n• Python\n• Experience with data warehouses\n• Stakeholder communication"
+  },
+  {
+    "id": "lumen-1", "title": "Marketing Analyst", "company": "Lumen Media", "location": "Calgary, AB (Hybrid)",
+    "workMode": "hybrid", "url": "https://example.com/jobs/lumen-marketing-analyst",
+    "postedAt": "2026-11-23T09:00:00Z", "tags": ["marketing", "analytics"],
+    "description": "Measure campaign performance and report to the marketing director.\n\nRequirements\n• SQL and Excel\n• Experience with A/B testing\n• Google Analytics\n• Stakeholder reporting"
+  }
+]
