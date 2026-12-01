@@ -1,4 +1,4 @@
-import { $, $$ } from './lib.js';
+import { $, $$, refreshSummary } from './lib.js';
 import * as views from './views.js';
 
 const titles = { profile: 'Profile', shortlist: 'Shortlist', review: 'Review queue', apps: 'Applications', learned: 'What I’ve learned' };
@@ -9,6 +9,7 @@ export async function go(v) {
   $('#title').textContent = titles[v];
   history.replaceState(null, '', '#' + v);
   await views[v]($('#' + v), { go });
+  refreshSummary();
 }
 $$('.nav').forEach(b => b.onclick = () => go(b.dataset.v));
 

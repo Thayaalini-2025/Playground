@@ -27,7 +27,7 @@ A web app that does the legwork of job hunting and hands you a **finished applic
 |---|---------|-------------|--------|
 | 1 | Resume upload and profile (PDF/DOCX) | Parse, check and correct | ✅ |
 | 2 | Automated job search with filters | Remotive, Arbeitnow, The Muse + offline sample feed | ✅ |
-| 3 | Shortlist with match score | – | ⬜ |
+| 3 | Shortlist with match score | Explainable deterministic score, one-click decisions, keyboard shortcuts | ✅ |
 | 4 | Tailored resume + diff + PDF/DOCX export | – | ⬜ |
 | 5 | Tailored cover letter | – | ⬜ |
 | 6 | Review and revise loop with version history | – | ⬜ |
@@ -69,6 +69,8 @@ No real personal data is used in this repo. `samples/sample_resume.pdf` is a fic
 
 Public APIs and feeds only, no scraping: Remotive, Arbeitnow and The Muse, plus a bundled fictional sample feed. Terms to respect are noted at the top of `server/jobs/sources.js` (attribution and link-back, no heavy polling). A source that is down is reported in the UI and never breaks the search.
 
+**Not yet verified against the live APIs.** The development sandbox could not reach them, so the adapters are tested against fixtures that follow each API's documented response format. Run one real search before the demo and check the source status line under the Search button.
+
 ## Open questions for the organizers
 
 - Must the AI features *inside* the product use ILMU models? The AI layer is a single adapter (`server/llm.js`), so switching is a config change.
@@ -76,3 +78,7 @@ Public APIs and feeds only, no scraping: Remotive, Arbeitnow and The Muse, plus 
 ## Out of scope
 
 Fully automatic submission, remembering *Not interested* jobs across searches, and multiple users.
+
+## How the match score works
+
+Scores are computed by rules, not by an AI, so each one can be explained (`server/match.js`): 45% skills overlap, 25% title fit, 20% seniority fit and 10% years of experience. A keyword counts as "yours" only if it appears somewhere in your profile, and anything the posting asks for that your profile lacks is shown as **Missing**. That list is also what the tailoring step is not allowed to add.

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 export const SAMPLE = {
   name: 'Alex Sample',
   contact: 'Calgary, AB | alex@example.com | 555-010-0199',
-  summary: 'Analyst with 6 years of experience running reports and turning data into clear recommendations for product and finance teams.',
+  summary: 'Product analyst with 6 years of experience running reports and turning A/B test results into clear recommendations for product teams.',
   experience: [
     {
       head: 'Senior Analyst, Ledgerline', dates: '2022 - Present',
