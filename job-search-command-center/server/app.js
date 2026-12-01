@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { profileRouter } from './routes/profile.js';
 import { jobsRouter } from './routes/jobs.js';
 import { draftsRouter } from './routes/drafts.js';
+import { memoryRouter } from './routes/memory.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -15,6 +16,7 @@ export function createApp({ searchOptions } = {}) {
   app.use('/api', profileRouter);
   app.use('/api', jobsRouter(searchOptions));
   app.use('/api', draftsRouter);
+  app.use('/api', memoryRouter);
   app.use(express.static(path.join(root, 'public')));
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
   app.use((err, _req, res, _next) => {

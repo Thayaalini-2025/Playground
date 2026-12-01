@@ -47,7 +47,14 @@ function answerHtml(a, editable) {
   const flag = a.kind === 'story' && !a.a ? '<p class="flag meta">No matching story in your profile yet. Write it in your own words below.</p>'
     : a.note ? `<p class="flag meta">${esc(a.note)}</p>` : '';
   const sensitive = a.kind === 'you' && /Sensitive/.test(a.note || '');
-  return `<div class="qa" data-q="${esc(a.id)}"><h5>${esc(a.q)}</h5>${flag}
+  // Ask once: a question with no saved answer or story asks for a little real context.
+  if (editable && a.kind === 'story' && !a.a) {
+    return `<div class="qa" data-q="${esc(a.id)}" data-kind="story"><h5>${esc(a.q)}</h5>${flag}
+      <div class="ask">The tool needs a little context to answer this. Describe a real situation in a sentence or two, and it will draft the answer and save the story for next time.
+        <textarea class="ctx" placeholder="What happened, and what did you do?"></textarea>
+        <button class="btn primary learn" style="margin-top:8px">Draft and save story</button></div></div>`;
+  }
+  return `<div class="qa" data-q="${esc(a.id)}" data-kind="${esc(a.kind)}"><h5>${esc(a.q)}</h5>${flag}
     ${sensitive ? '' : editable
       ? `<textarea class="ans" rows="3" placeholder="Your answer">${esc(a.a)}</textarea>`
       : `<p>${esc(a.a) || '<span class="meta">Left blank</span>'}</p>`}
@@ -154,6 +161,14 @@ async function detail(el, ctx) {
   $$('.qa textarea.ans').forEach(t => t.onchange = async () => {
     try { await api(`/drafts/${current}/answers/${t.closest('.qa').dataset.q}`, { method: 'PUT', json: { a: t.value } }); toast('Answer saved.'); }
     catch (e) { toast(e.message); }
+  });
+  $$('.qa .learn').forEach(b => b.onclick = async () => {
+    const qa = b.closest('.qa');
+    try {
+      await api(`/drafts/${current}/answers/${qa.dataset.q}/context`, { json: { context: qa.querySelector('.ctx').value } });
+      toast('Learned: saved this story. It will be reused on future applications.');
+      await detail(el, ctx);
+    } catch (e) { toast(e.message); }
   });
   if ($('#addq')) $('#addq').onclick = async () => {
     try { await api(`/drafts/${current}/questions`, { json: { q: $('#newq').value } }); await detail(el, ctx); }

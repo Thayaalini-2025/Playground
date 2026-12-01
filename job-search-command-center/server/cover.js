@@ -74,7 +74,8 @@ export function coverDeterministic(profile, job, { length = 'normal', tone = 'fr
 export const coverText = paras => paras.map(p => p.text).join('\n\n');
 export const wordCount = t => (t.match(/\S+/g) || []).length;
 
-async function coverLlm(profile, job, { length, tone, instructions = [], styleRules = [], stories = [] }) {
+async function coverLlm(profile, job, opts) {
+  const { length, tone, instructions = [], styleRules = [], stories = [] } = opts;
   const target = length === 'short' ? '110-150' : '150-220';
   const raw = await chat([
     { role: 'system', content: `${GROUND_RULES}\nWrite a cover letter of ${target} words in a ${tone} tone. Open with "Dear ${job.company} hiring team," (or "Dear Hiring Manager," if formal) and end with a sign-off and the candidate's name. Reply with the letter only.${styleRules.length ? `\nStyle rules the candidate wants:\n- ${styleRules.join('\n- ')}` : ''}${instructions.length ? `\nChange requests to apply:\n- ${instructions.join('\n- ')}` : ''}` },
@@ -85,6 +86,8 @@ async function coverLlm(profile, job, { length, tone, instructions = [], styleRu
   const issues = findInventions(text, profile, { allowNames: [job.company, job.title] });
   const n = wordCount(text);
   if (issues.length) return { rejected: `it ${issues[0]}` };
+  const bad = (opts.banned || []).find(w => new RegExp(`\\b${w}\\b`, 'i').test(text));
+  if (bad) return { rejected: `it used “${bad}”, which you asked me not to use` };
   if (n < 60 || n > 320) return { rejected: `its length (${n} words) was off` };
   return { text };
 }

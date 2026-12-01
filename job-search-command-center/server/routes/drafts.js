@@ -5,6 +5,8 @@ import { highlightTerms, draftSummary, reviseDraft } from '../drafts.js';
 import { resumeToPdf, resumeToDocx, textToPdf, textToDocx, CONTENT_TYPES, safeName } from '../export.js';
 import { scoreJob } from '../match.js';
 import { factFields, customQuestion, SENSITIVE } from '../answers.js';
+import { fillFromMemory } from '../drafts.js';
+import { rememberAnswer, rememberStory, draftFromContext } from '../memory.js';
 
 export const draftsRouter = Router();
 
@@ -121,7 +123,11 @@ draftsRouter.put('/drafts/:id/answers/:qid', (req, res) => {
   if (!a) return res.status(404).json({ error: 'Question not found.' });
   if (SENSITIVE.test(a.q)) return res.status(400).json({ error: 'Sensitive questions are not stored. Answer it on the form itself.' });
   const text = String(req.body?.a ?? '').slice(0, 4000);
-  if (text !== a.a) { a.a = text; a.edited = true; a.source = 'Your words'; }
+  if (text !== a.a) {
+    a.a = text; a.edited = true; a.source = 'Your words';
+    const job = get().jobs.find(j => j.id === draft.jobId);
+    rememberAnswer({ q: a.q, a: text, from: job?.company }); // learn from edits
+  }
   save();
   res.json({ answer: a });
 });
@@ -131,8 +137,27 @@ draftsRouter.post('/drafts/:id/questions', (req, res) => {
   if (!draft) return res.status(404).json({ error: 'Application not found.' });
   const q = String(req.body?.q || '').trim();
   if (q.length < 5) return res.status(400).json({ error: 'Type the question as it appears on the form.' });
-  const item = customQuestion(q.slice(0, 500));
+  const item = fillFromMemory(customQuestion(q.slice(0, 500)), get().memory);
   (draft.answers ||= []).push(item);
   save();
   res.json({ answer: item });
+});
+
+// Ask once: the user gives a little context, the answer is drafted from it, and both are remembered.
+draftsRouter.post('/drafts/:id/answers/:qid/context', async (req, res) => {
+  const db = get();
+  const draft = db.drafts.find(d => d.id === req.params.id);
+  if (!draft) return res.status(404).json({ error: 'Application not found.' });
+  const a = (draft.answers || []).find(x => x.id === req.params.qid);
+  if (!a) return res.status(404).json({ error: 'Question not found.' });
+  if (SENSITIVE.test(a.q)) return res.status(400).json({ error: 'Sensitive questions are not stored.' });
+  const context = String(req.body?.context || '').trim();
+  if (context.length < 20) return res.status(400).json({ error: 'Add a sentence or two about what happened and what you did.' });
+  const job = db.jobs.find(j => j.id === draft.jobId);
+  const d = await draftFromContext(a.q, context.slice(0, 2000), db.profile, { company: job?.company, title: job?.title });
+  Object.assign(a, { a: d.answer, kind: 'memory', source: d.source, edited: true });
+  const story = rememberStory({ title: d.title, text: context.slice(0, 2000), q: a.q, from: job?.company });
+  rememberAnswer({ q: a.q, a: d.answer, from: job?.company });
+  save();
+  res.json({ answer: a, story });
 });

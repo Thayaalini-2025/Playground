@@ -4,4 +4,4 @@ export { profile } from './views/profile.js';
 export { shortlist } from './views/shortlist.js';
 export { review } from './views/review.js';
 export const apps = soon;
-export const learned = soon;
+export { learned } from './views/learned.js';

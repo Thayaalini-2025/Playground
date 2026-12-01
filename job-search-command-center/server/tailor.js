@@ -7,11 +7,12 @@ import { chat, GROUND_RULES } from './llm.js';
 // Returns the problems found when `text` says something the profile does not support.
 const ORG = 'Labs|Corp|Corporation|Inc|Ltd|Co|Systems|Technologies|Tech|Group|Health|Analytics|Energy|Retail|Software|Media|Studio|Clinic|Partners|Solutions|Bank|Holdings';
 // `allowNames` lets a document mention things that come from the job (its company), never from the candidate's claims.
-export function findInventions(text, profile, { allowNames = [] } = {}) {
+export function findInventions(text, profile, { allowNames = [], allowText = '' } = {}) {
   const issues = [];
   const have = skillsYouHave(profile);
+  for (const k of keywordsIn(allowText)) have.add(k); // the user's own words count as evidence
   for (const k of keywordsIn(text)) if (!have.has(k)) issues.push(`mentions "${k}", which is not in the profile`);
-  const known = profileText(profile);
+  const known = `${profileText(profile)}\n${allowText}`;
   for (const n of text.match(/\d[\d,.]*%?/g) || []) {
     const clean = n.replace(/[,.]+$/, '');
     if (!known.includes(clean)) issues.push(`uses the number ${clean}, which is not in the profile`);

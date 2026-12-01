@@ -5,6 +5,7 @@ import { writeCover } from './cover.js';
 import { parseNote, mergeOpts } from './revise.js';
 import { configured } from './llm.js';
 import { buildAnswers } from './answers.js';
+import { ruleOptions, distillRules, findAnswer } from './memory.js';
 import { VOCAB, keywordsIn, skillsYouHave } from './match.js';
 
 // Words in the posting worth highlighting next to the document: the ones the profile truthfully covers.
@@ -38,7 +39,8 @@ export async function reviseDraft(draft, noteText) {
   const parsed = parseNote(noteText);
   const prev = draft.versions.at(-1);
   const opts = mergeOpts(prev.opts, parsed);
-  const v = await generateVersion(db.profile, job, { note: parsed.text, ...opts, instructions: [parsed.text] });
+  const learned = ruleOptions(db.memory);
+  const v = await generateVersion(db.profile, job, { note: parsed.text, ...opts, banned: learned.banned, styleRules: learned.styleRules, instructions: [parsed.text] });
   const n = prev.n + 1;
   const messages = parsed.applied.slice();
   if (!parsed.recognised && !configured()) {
@@ -47,9 +49,21 @@ export async function reviseDraft(draft, noteText) {
   // `instructions` is per-note, so keep only the lasting options on the version
   const { instructions, ...lasting } = { ...opts };
   draft.versions.push({ n, ...v, opts: lasting, messages });
-  db.memory.notes.push({ id: uid('note'), text: parsed.text, jobId: draft.jobId, draftId: draft.id, version: n, at: v.createdAt });
+  db.memory.notes.push({ id: uid('note'), text: parsed.text, jobId: draft.jobId, draftId: draft.id, version: n, at: v.createdAt, from: job.company });
+  const before = new Set(db.memory.styleRules.map(r => r.key));
+  const rules = distillRules();
+  const fresh = rules.filter(r => !before.has(r.key));
+  if (fresh.length) draft.versions.at(-1).messages.push(`Learned: ${fresh.map(r => r.text.toLowerCase()).join('; ')}. You can edit or delete this under What I've learned.`);
   save();
   return draft.versions.at(-1);
+}
+
+// Unanswered questions are filled from the Q&A bank or a saved story, with the source shown.
+export function fillFromMemory(a, mem) {
+  if (a.a || a.kind === 'you') return a;
+  const hit = findAnswer(a.q, mem);
+  if (hit) Object.assign(a, { a: hit.a, kind: 'memory', source: hit.source, memoryId: hit.memoryId });
+  return a;
 }
 
 export async function ensureDraft(jobId) {
@@ -59,8 +73,12 @@ export async function ensureDraft(jobId) {
   db.drafts = db.drafts.filter(d => d.jobId !== jobId); // a cancelled draft is replaced by a fresh one
   const job = db.jobs.find(j => j.id === jobId);
   if (!job || !db.profile) return null;
-  const v = await generateVersion(db.profile, job);
+  const learned = ruleOptions(db.memory);
+  const v = await generateVersion(db.profile, job, learned);
+  v.opts = Object.fromEntries(Object.entries(learned).filter(([k]) => !['styleRules', 'banned'].includes(k)));
+  if (db.memory.styleRules.length) v.messages = [`Applied what I've learned: ${db.memory.styleRules.map(r => r.text.toLowerCase()).join('; ')}.`];
   const answers = await buildAnswers(db.profile, job); // form answers live on the draft, not per version
+  for (const a of answers) fillFromMemory(a, db.memory);
   const draft = { id: uid('draft'), jobId, status: 'review', createdAt: v.createdAt, versions: [{ n: 1, ...v }], answers };
   db.drafts.push(draft);
   save();
