@@ -33,7 +33,7 @@ A web app that does the legwork of job hunting and hands you a **finished applic
 | 6 | Review and revise loop with version history | Approve / Request changes / Cancel, every version and note kept | ✅ |
 | 7 | Application form assistance | Basic: application sheet, copy buttons, link to the form | ✅ |
 | 8 | Learning memory | Basic: Q&A bank, stories, style rules, plus a "What I've learned" page to edit or delete | ✅ |
-| 9 | Application tracking + CSV export | – | ⬜ |
+| 9 | Application tracking + CSV export | Auto-logged on approval, one-click stage, reply, notes, days idle, table + board, CSV | ✅ |
 
 Each feature lands as one commit (see `git log`).
 

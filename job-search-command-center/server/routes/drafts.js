@@ -6,6 +6,7 @@ import { resumeToPdf, resumeToDocx, textToPdf, textToDocx, CONTENT_TYPES, safeNa
 import { scoreJob } from '../match.js';
 import { factFields, customQuestion, SENSITIVE } from '../answers.js';
 import { fillFromMemory } from '../drafts.js';
+import { logApplication } from '../tracker.js';
 import { rememberAnswer, rememberStory, draftFromContext } from '../memory.js';
 
 export const draftsRouter = Router();
@@ -101,6 +102,7 @@ draftsRouter.post('/drafts/:id/approve', (req, res) => {
   draft.approvedVersion = n;
   draft.approvedAt = new Date().toISOString();
   save();
+  logApplication(draft); // every approved application is logged automatically
   res.json({ status: 'approved', version: n });
 });
 
