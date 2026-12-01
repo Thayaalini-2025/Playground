@@ -72,3 +72,13 @@ select{font:inherit;color:inherit;background:var(--bg);border:0;border-radius:99
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(28px + env(safe-area-inset-bottom,0px));background:var(--glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 8px 40px rgba(0,0,0,.18);padding:12px 20px;border-radius:99px;display:none;gap:16px}
 .toast.on{display:flex}.toast button{background:none;border:0;color:var(--accent);font-weight:600}
 @media(max-width:900px){body{flex-direction:column}aside{width:100%;flex-direction:row;overflow-x:auto;padding:10px}.brand,.guard{display:none}.rv{grid-template-columns:1fr}.job{grid-template-columns:52px 1fr;padding:18px;gap:16px}.act{grid-column:1/-1;flex-direction:row}.pipe{display:none}header,.view{padding-left:20px;padding-right:20px}}
+/* forms */
+.cards .pane{margin-bottom:0}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 0}
+input:not([type=checkbox]):not([type=file]){display:block;width:100%;margin-top:4px;padding:9px 12px;border:0;border-radius:12px;background:var(--bg);color:var(--ink);font:inherit}
+label textarea{margin-top:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.drop.over{outline:2px dashed var(--accent)}
+.checks{background:var(--warn-soft)}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}

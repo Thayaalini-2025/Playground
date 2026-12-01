@@ -25,7 +25,7 @@ A web app that does the legwork of job hunting and hands you a **finished applic
 
 | # | Feature | Level built | Status |
 |---|---------|-------------|--------|
-| 1 | Resume upload and profile (PDF/DOCX) | – | ⬜ |
+| 1 | Resume upload and profile (PDF/DOCX) | Parse, check and correct | ✅ |
 | 2 | Automated job search with filters | 3 sources + offline sample feed | ⬜ |
 | 3 | Shortlist with match score | – | ⬜ |
 | 4 | Tailored resume + diff + PDF/DOCX export | – | ⬜ |
@@ -41,7 +41,7 @@ Each feature lands as one commit (see `git log`).
 
 - **Backend**: Node.js 20+, Express, plain JSON file store (`data/store.json`, git-ignored).
 - **Frontend**: dependency-free ES modules, no build step. Light and dark themes.
-- **Parsing / export**: `pdf-parse`, `mammoth` (DOCX in), `pdfkit` and `docx` (out).
+- **Parsing / export**: `pdfjs-dist`, `mammoth` (DOCX in), `pdfkit` and `docx` (out).
 - **AI**: any OpenAI-compatible chat endpoint, set by environment variables (see below). Without one, the app uses a deterministic rule-based fallback so the whole loop still works offline. It is stricter, not smarter.
 
 ## Run it

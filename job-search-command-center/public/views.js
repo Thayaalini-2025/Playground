@@ -1,6 +1,6 @@
-// One exported render function per view; filled in feature by feature.
+// One render function per view; each feature adds its own module under views/.
 const soon = el => { el.innerHTML = '<p class="meta">Coming up.</p>'; };
-export const profile = soon;
+export { profile } from './views/profile.js';
 export const shortlist = soon;
 export const review = soon;
 export const apps = soon;
