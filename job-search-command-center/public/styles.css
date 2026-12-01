@@ -98,3 +98,5 @@ label textarea{margin-top:4px}
 .diff.paper .mv{display:inline}
 a.btn{display:inline-block;color:var(--ink)}
 .sw input{width:auto}
+.paper .src{border-bottom:1px dotted var(--line);cursor:help}
+.diff .src{border-bottom:0}

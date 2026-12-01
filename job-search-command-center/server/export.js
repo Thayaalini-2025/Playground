@@ -49,6 +49,24 @@ export async function resumeToDocx(r) {
   return Packer.toBuffer(new Document({ sections: [{ children: kids }] }));
 }
 
+export function textToPdf(text, title) {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ margin: 72, info: { Title: title } });
+    const chunks = [];
+    doc.on('data', c => chunks.push(c)).on('end', () => resolve(Buffer.concat(chunks))).on('error', reject);
+    doc.font('Helvetica').fontSize(11).text(text, { lineGap: 3, paragraphGap: 8 });
+    doc.end();
+  });
+}
+
+export function textToDocx(text) {
+  const kids = text.split(/\n\s*\n/).map(block => new Paragraph({
+    spacing: { after: 160 },
+    children: block.split('\n').flatMap((line, i) => [new TextRun({ text: line, break: i ? 1 : 0 })]),
+  }));
+  return Packer.toBuffer(new Document({ sections: [{ children: kids }] }));
+}
+
 export const CONTENT_TYPES = {
   pdf: 'application/pdf',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

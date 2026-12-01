@@ -130,3 +130,80 @@ test('Interested creates a draft; exports download; un-marking discards it', asy
     assert.equal((await (await call('/drafts', null, 'GET')).json()).drafts.length, 0);
   } finally { s.close(); }
 });
+
+// ---------- feature 5: cover letter ----------
+const { coverDeterministic, coverText, writeCover, wordCount } = await import('../server/cover.js');
+const { generateVersion } = await import('../server/drafts.js');
+
+test('cover letter quotes real bullets, names only skills you have, and stays short', () => {
+  const t = coverText(coverDeterministic(profile, job('nw-1')));
+  assert.match(t, /^Dear Northwind Labs hiring team,/);
+  assert.match(t, /At Ledgerline, I designed and analysed 30\+ A\/B tests/);
+  assert.ok(!/dbt/i.test(t));
+  assert.deepEqual(findInventions(t, profile, { allowNames: ['Northwind Labs'] }), []);
+  assert.ok(wordCount(t) < 220);
+  assert.equal((t.match(/At Ledgerline/g) || []).length, 1);
+});
+
+test('cover letter for every sample job passes the truthfulness guard', () => {
+  for (const j of jobs) {
+    const t = coverText(coverDeterministic(profile, j));
+    assert.deepEqual(findInventions(t, profile, { allowNames: [j.company, j.title] }), [], j.title);
+  }
+});
+
+test('length, tone and metrics knobs change the letter', () => {
+  const normal = coverText(coverDeterministic(profile, job('nw-1')));
+  const short = coverText(coverDeterministic(profile, job('nw-1'), { length: 'short' }));
+  const formal = coverText(coverDeterministic(profile, job('nw-1'), { tone: 'formal' }));
+  assert.ok(wordCount(short) < wordCount(normal));
+  assert.match(formal, /^Dear Hiring Manager,/);
+  assert.match(formal, /Sincerely,\nAlex Sample$/);
+  const metric = coverText(coverDeterministic(profile, job('orbit-1'), { length: 'short', metrics: true }));
+  assert.match(metric, /\d/);
+});
+
+test('an LLM letter that invents facts is discarded', async () => {
+  process.env.LLM_BASE_URL = 'http://llm.test';
+  process.env.LLM_MODEL = 'm';
+  const real = globalThis.fetch;
+  const bad = 'Dear Northwind Labs hiring team, ' + 'I built dbt models at Globex Labs and saved 900 hours. '.repeat(8) + 'Best regards, Alex';
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: bad } }] }) });
+  try {
+    const r = await writeCover(profile, job('nw-1'));
+    assert.match(r.warnings[0], /discarded/);
+    assert.match(r.text, /At Ledgerline/);
+  } finally { globalThis.fetch = real; delete process.env.LLM_BASE_URL; delete process.env.LLM_MODEL; }
+});
+
+test('an honest LLM letter is accepted, and a draft version carries resume and cover', async () => {
+  process.env.LLM_BASE_URL = 'http://llm.test';
+  process.env.LLM_MODEL = 'm';
+  const real = globalThis.fetch;
+  const good = 'Dear Northwind Labs hiring team,\n\nI am applying for the Senior Product Analyst role. ' + 'At Ledgerline I designed and analysed 30+ A/B tests and wrote SQL reports for product teams. '.repeat(3) + '\n\nBest regards,\nAlex';
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: good } }] }) });
+  try {
+    const v = await generateVersion(profile, job('nw-1'));
+    assert.deepEqual(v.warnings.filter(w => /cover/i.test(w)), []);
+    assert.match(v.cover.text, /30\+ A\/B tests/);
+    assert.ok(v.resume.summary);
+  } finally { globalThis.fetch = real; delete process.env.LLM_BASE_URL; delete process.env.LLM_MODEL; }
+});
+
+test('cover letter API: downloads work and v1 has no diff', async () => {
+  const s = createApp({ searchOptions: { sources: [] } }).listen(0);
+  const base = `http://localhost:${s.address().port}/api`;
+  const call = (p, b, m = 'POST') => fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined });
+  try {
+    await call('/profile/sample');
+    await call('/search');
+    const { draftId } = await (await call(`/jobs/${encodeURIComponent('sample:nw-1')}/decision`, { decision: 'interested' }, 'PUT')).json();
+    const d = await (await call(`/drafts/${draftId}`, null, 'GET')).json();
+    assert.equal(d.cover.diff, null);
+    assert.match(d.cover.paragraphs[0].text, /^Dear/);
+    const pdf = Buffer.from(await (await call(`/drafts/${draftId}/cover.pdf`, null, 'GET')).arrayBuffer());
+    assert.match(await extractText(pdf, 'c.pdf'), /Northwind Labs/);
+    const docx = Buffer.from(await (await call(`/drafts/${draftId}/cover.docx`, null, 'GET')).arrayBuffer());
+    assert.match((await mammoth.extractRawText({ buffer: docx })).value, /Best regards/);
+  } finally { s.close(); }
+});

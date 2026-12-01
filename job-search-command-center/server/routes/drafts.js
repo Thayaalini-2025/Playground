@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { get } from '../store.js';
-import { buildDiff } from '../tailor.js';
+import { buildDiff, diffWords } from '../tailor.js';
 import { highlightTerms, draftSummary } from '../drafts.js';
-import { resumeToPdf, resumeToDocx, CONTENT_TYPES, safeName } from '../export.js';
+import { resumeToPdf, resumeToDocx, textToPdf, textToDocx, CONTENT_TYPES, safeName } from '../export.js';
 import { scoreJob } from '../match.js';
 
 export const draftsRouter = Router();
@@ -34,6 +34,11 @@ draftsRouter.get('/drafts/:id', (req, res) => {
     job: { ...job, match: scoreJob(job, db.profile) },
     highlights: highlightTerms(job, db.profile),
     resume: { diff: buildDiff(db.profile, version.resume), data: version.resume },
+    cover: {
+      paragraphs: version.cover.paragraphs,
+      // from v2 on, show what changed since the previous version
+      diff: version.n > 1 ? diffWords(draft.versions.find(v => v.n === version.n - 1)?.cover.text || '', version.cover.text) : null,
+    },
   });
 });
 
@@ -46,5 +51,17 @@ draftsRouter.get('/drafts/:id/resume.:ext', async (req, res) => {
   res.set({
     'Content-Type': CONTENT_TYPES[ext],
     'Content-Disposition': `attachment; filename="${safeName(c.version.resume.name)}_${safeName(c.job.company)}_resume.${ext}"`,
+  }).send(buf);
+});
+
+draftsRouter.get('/drafts/:id/cover.:ext', async (req, res) => {
+  const ext = req.params.ext;
+  if (!CONTENT_TYPES[ext]) return res.status(404).json({ error: 'Use .pdf or .docx' });
+  const c = load(req, res);
+  if (!c) return;
+  const buf = await (ext === 'pdf' ? textToPdf(c.version.cover.text, 'Cover letter') : textToDocx(c.version.cover.text));
+  res.set({
+    'Content-Type': CONTENT_TYPES[ext],
+    'Content-Disposition': `attachment; filename="${safeName(c.version.resume.name)}_${safeName(c.job.company)}_cover_letter.${ext}"`,
   }).send(buf);
 });

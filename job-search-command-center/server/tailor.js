@@ -5,7 +5,9 @@ import { chat, GROUND_RULES } from './llm.js';
 
 // ---------- truthfulness guard ----------
 // Returns the problems found when `text` says something the profile does not support.
-export function findInventions(text, profile) {
+const ORG = 'Labs|Corp|Corporation|Inc|Ltd|Co|Systems|Technologies|Tech|Group|Health|Analytics|Energy|Retail|Software|Media|Studio|Clinic|Partners|Solutions|Bank|Holdings';
+// `allowNames` lets a document mention things that come from the job (its company), never from the candidate's claims.
+export function findInventions(text, profile, { allowNames = [] } = {}) {
   const issues = [];
   const have = skillsYouHave(profile);
   for (const k of keywordsIn(text)) if (!have.has(k)) issues.push(`mentions "${k}", which is not in the profile`);
@@ -14,10 +16,9 @@ export function findInventions(text, profile) {
     const clean = n.replace(/[,.]+$/, '');
     if (!known.includes(clean)) issues.push(`uses the number ${clean}, which is not in the profile`);
   }
-  for (const c of (text.match(/\b[A-Z][a-zA-Z&]+(?: [A-Z][a-zA-Z&]+)*\b/g) || [])) {
-    if (/^(Ltd|Inc|Co)$/.test(c)) continue;
-    // company names must come from the profile; ordinary capitalised words are fine
-    if (/(Labs|Corp|Inc|Ltd|Co|Systems|Technologies|Group|Health|Analytics)$/.test(c) && !known.includes(c)) issues.push(`names "${c}", which is not in the profile`);
+  const knownNames = `${known}\n${allowNames.join('\n')}`;
+  for (const m of text.matchAll(new RegExp(`\\b([A-Z][a-zA-Z&]+ (?:${ORG}))\\b`, 'g'))) {
+    if (!knownNames.includes(m[1])) issues.push(`names "${m[1]}", which is not in the profile`);
   }
   return issues;
 }
@@ -58,7 +59,7 @@ const rel = (text, wanted) => {
 };
 // Common nouns read better in lower case mid-sentence; tool names keep their spelling.
 const COMMON = new Set(['Experimentation', 'Stakeholder reporting', 'Dashboards', 'Data modeling', 'Statistics', 'Forecasting', 'Data visualization', 'Team leadership', 'Project management', 'Product management']);
-const phrase = k => (COMMON.has(k) ? k.toLowerCase() : k);
+export const phrase = k => (COMMON.has(k) ? k.toLowerCase() : k);
 const sentenceList = a => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
 
 // Where in the profile a skill is evidenced, for the "why was this added" tooltip.

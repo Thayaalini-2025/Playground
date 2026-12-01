@@ -34,8 +34,15 @@ function resumeHtml(d) {
     ${r.education.length ? `<h5>Education</h5>${r.education.map(l => `<p style="margin:2px 0">${esc(l)}</p>`).join('')}` : ''}`;
 }
 
+function coverHtml(d) {
+  const c = d.cover;
+  // from v2 on, the diff against the previous version; otherwise paragraphs with their sources on hover
+  if (showDiff && c.diff) return `<div style="white-space:pre-wrap">${seg(c.diff)}</div>`;
+  return c.paragraphs.map(p => `<p style="white-space:pre-wrap"${p.source ? ` class="src" title="${esc(p.source)}"` : ''}>${esc(p.text)}</p>`).join('');
+}
+
 function docFor(d) {
-  return tab === 'res' ? resumeHtml(d) : '';
+  return tab === 'cov' ? coverHtml(d) : resumeHtml(d);
 }
 
 function list(drafts) {
@@ -62,20 +69,25 @@ async function detail(el, ctx) {
         ${m && m.missing.length ? `${esc(m.missing.join(', '))} ${m.missing.length > 1 ? 'were' : 'was'} not found in your profile, so ${m.missing.length > 1 ? 'they were' : 'it was'} left out.` : ''}</p>
       <p class="meta"><a href="${esc(d.job.url)}" target="_blank" rel="noopener noreferrer">View original posting</a></p></div>
     <div class="pane">
-      <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${tab === 'res'}" data-t="res">Resume</button>
+      <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${tab === 'res'}" data-t="res">Resume</button><button class="tab" role="tab" aria-selected="${tab === 'cov'}" data-t="cov">Cover letter</button>
         <label class="sw"><input type="checkbox" id="diffsw" ${showDiff ? 'checked' : ''}> Show changes</label></div>
       ${d.version.warnings.map(w => `<p class="meta flag">${esc(w)}</p>`).join('')}
       <div class="paper ${showDiff ? 'diff' : ''}" id="doc">${docFor(d)}</div>
     </div>
     <div class="pane"><h4>Version</h4>
       <select class="ver" id="versel">${d.versions.slice().reverse().map(v => `<option value="${v.n}"${v.n === ver ? ' selected' : ''}>v${v.n} · ${esc(v.note ? `“${v.note}”` : 'first draft')}</option>`).join('')}</select>
-      <h4>Download this resume</h4>
-      <div class="row"><a class="btn" href="/api/drafts/${esc(current)}/resume.pdf?v=${ver}">PDF</a><a class="btn" href="/api/drafts/${esc(current)}/resume.docx?v=${ver}">DOCX</a></div>
+      <h4>Download the ${tab === 'cov' ? 'cover letter' : 'resume'}</h4>
+      <div class="row"><a class="btn" href="/api/drafts/${esc(current)}/${tab === 'cov' ? 'cover' : 'resume'}.pdf?v=${ver}">PDF</a><a class="btn" href="/api/drafts/${esc(current)}/${tab === 'cov' ? 'cover' : 'resume'}.docx?v=${ver}">DOCX</a>
+        ${tab === 'cov' ? '<button class="btn" id="copycov">Copy text</button>' : ''}</div>
       <div class="bar"><button class="btn" id="back">Back to queue</button></div>
     </div></div>`;
   $$('.tab').forEach(b => b.onclick = () => { tab = b.dataset.t; detail(el, ctx); });
   $('#diffsw').onchange = e => { showDiff = e.target.checked; $('#doc').classList.toggle('diff', showDiff); };
   $('#versel').onchange = e => { ver = +e.target.value; detail(el, ctx); };
+  if ($('#copycov')) $('#copycov').onclick = async () => {
+    try { await navigator.clipboard.writeText(d.cover.paragraphs.map(p => p.text).join('\n\n')); toast('Cover letter copied.'); }
+    catch { toast('Could not copy. Select the text instead.'); }
+  };
   $('#back').onclick = () => { current = null; ver = null; review(el, ctx); };
 }
 
