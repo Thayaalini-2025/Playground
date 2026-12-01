@@ -26,7 +26,7 @@ A web app that does the legwork of job hunting and hands you a **finished applic
 | # | Feature | Level built | Status |
 |---|---------|-------------|--------|
 | 1 | Resume upload and profile (PDF/DOCX) | Parse, check and correct | ✅ |
-| 2 | Automated job search with filters | 3 sources + offline sample feed | ⬜ |
+| 2 | Automated job search with filters | Remotive, Arbeitnow, The Muse + offline sample feed | ✅ |
 | 3 | Shortlist with match score | – | ⬜ |
 | 4 | Tailored resume + diff + PDF/DOCX export | – | ⬜ |
 | 5 | Tailored cover letter | – | ⬜ |
@@ -67,7 +67,7 @@ No real personal data is used in this repo. `samples/sample_resume.pdf` is a fic
 
 ## Job sources
 
-Public APIs and feeds only, no scraping. Terms are checked per source and noted in `server/jobs/`. The sandbox this was developed in could not reach the live APIs, so an offline sample feed is bundled so the app is demoable without network access.
+Public APIs and feeds only, no scraping: Remotive, Arbeitnow and The Muse, plus a bundled fictional sample feed. Terms to respect are noted at the top of `server/jobs/sources.js` (attribution and link-back, no heavy polling). A source that is down is reported in the UI and never breaks the search.
 
 ## Open questions for the organizers
 

@@ -82,3 +82,10 @@ label textarea{margin-top:4px}
 .drop.over{outline:2px dashed var(--accent)}
 .checks{background:var(--warn-soft)}
 @media(max-width:600px){.grid2{grid-template-columns:1fr}}
+/* search */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 16px}
+.fpanel .filters{margin:8px 0 0}
+.chip{border:0;color:var(--ink);cursor:pointer}
+.chip.on{color:var(--bg)}
+.job.plain{grid-template-columns:1fr}
+@media(max-width:700px){.grid3{grid-template-columns:1fr}}
