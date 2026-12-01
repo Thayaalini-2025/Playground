@@ -17,7 +17,7 @@ function highlighted(text, terms) {
 
 const seg = (segs, src) => segs.map(s =>
   s.t === 'add' ? `<span class="a" title="${esc(src || 'Added from your profile')}">${esc(s.text)}</span>`
-    : s.t === 'del' ? `<span class="d">${esc(s.text)}</span>` : esc(s.text)).join('');
+    : s.t === 'del' ? (s.text.trim() ? `<span class="d">${esc(s.text)}</span>` : '') : esc(s.text)).join('');
 
 function resumeHtml(d) {
   const r = d.resume.data, df = d.resume.diff;
@@ -79,7 +79,13 @@ async function detail(el, ctx) {
       <h4>Download the ${tab === 'cov' ? 'cover letter' : 'resume'}</h4>
       <div class="row"><a class="btn" href="/api/drafts/${esc(current)}/${tab === 'cov' ? 'cover' : 'resume'}.pdf?v=${ver}">PDF</a><a class="btn" href="/api/drafts/${esc(current)}/${tab === 'cov' ? 'cover' : 'resume'}.docx?v=${ver}">DOCX</a>
         ${tab === 'cov' ? '<button class="btn" id="copycov">Copy text</button>' : ''}</div>
-      <div class="bar"><button class="btn" id="back">Back to queue</button></div>
+      ${d.version.messages.length ? `<div class="ask" style="margin:16px 0 0">${d.version.messages.map(m => `<p class="meta" style="margin:2px 0">${esc(m)}</p>`).join('')}</div>` : ''}
+      ${d.draft.status === 'review' ? `
+        <h4 style="margin-top:20px">Request changes</h4>
+        <textarea id="note" placeholder="Tell it what to change, e.g. make the cover letter shorter"></textarea>
+        <div class="filters" style="margin:8px 0 0">${['Shorter', 'More formal', 'More metrics'].map(c => `<button type="button" class="chip" data-chip="${c}">${c}</button>`).join('')}</div>
+        <div class="bar"><button class="btn primary" id="approve">Approve v${ver}</button><button class="btn" id="changes">Request changes</button><button class="btn cancel" id="cancel">Cancel application</button><button class="btn" id="back">Back to queue</button></div>`
+      : `<p class="meta" style="margin-top:20px">This application is <b>${esc(d.draft.status)}</b>${d.approvedVersion ? ` (v${d.approvedVersion})` : ''}.</p><div class="bar"><button class="btn" id="back">Back to queue</button></div>`}
     </div></div>`;
   $$('.tab').forEach(b => b.onclick = () => { tab = b.dataset.t; detail(el, ctx); });
   $('#diffsw').onchange = e => { showDiff = e.target.checked; $('#doc').classList.toggle('diff', showDiff); };
@@ -89,6 +95,33 @@ async function detail(el, ctx) {
     catch { toast('Could not copy. Select the text instead.'); }
   };
   $('#back').onclick = () => { current = null; ver = null; review(el, ctx); };
+  if (d.draft.status !== 'review') return;
+  $$('[data-chip]').forEach(c => c.onclick = () => {
+    const n = $('#note');
+    n.value = [n.value.trim(), `${c.dataset.chip.toLowerCase()}${tab === 'cov' ? ' cover letter' : ''}`].filter(Boolean).join('; ');
+    n.focus();
+  });
+  $('#changes').onclick = async () => {
+    const note = $('#note').value.trim();
+    if (!note) { toast('Write a short note first, e.g. “make the cover letter shorter”.'); $('#note').focus(); return; }
+    $('#changes').disabled = true;
+    toast(`Regenerating as v${d.versions.length + 1}…`);
+    try { const r = await api(`/drafts/${current}/revise`, { json: { note } }); ver = r.version; await detail(el, ctx); }
+    catch (e) { toast(e.message); $('#changes').disabled = false; }
+  };
+  $('#approve').onclick = async () => {
+    try {
+      await api(`/drafts/${current}/approve`, { json: { version: ver } });
+      toast(`Approved v${ver}. Your application sheet is ready.`);
+      await detail(el, ctx);
+      refreshSummary();
+    } catch (e) { toast(e.message); }
+  };
+  $('#cancel').onclick = async () => {
+    if (!confirm('Cancel this application? The job goes back to your shortlist.')) return;
+    try { await api(`/drafts/${current}/cancel`, { json: {} }); toast('Application cancelled.'); current = null; ver = null; review(el, ctx); }
+    catch (e) { toast(e.message); }
+  };
 }
 
 export async function review(el, ctx) {

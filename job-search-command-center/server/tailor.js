@@ -74,7 +74,7 @@ export function sourceFor(skill, profile) {
   return 'Source: your summary';
 }
 
-export function tailorDeterministic(profile, job) {
+export function tailorDeterministic(profile, job, opts = {}) {
   const wanted = jobKeywords(job);
   const have = skillsYouHave(profile);
   const usable = wanted.filter(k => have.has(k)); // never anything the profile lacks
@@ -92,7 +92,7 @@ export function tailorDeterministic(profile, job) {
   // bullets: most relevant first within each role. Wording is untouched.
   const experience = (profile.experience || []).map(e => ({
     ...e,
-    bullets: [...(e.bullets || [])].map((b, i) => ({ b, i, r: rel(b, usable) })).sort((x, y) => y.r - x.r || x.i - y.i).map(x => x.b),
+    bullets: [...(e.bullets || [])].map((b, i) => ({ b, i, r: rel(b, usable) + (opts.metrics && /\d/.test(b) ? 3 : 0) })).sort((x, y) => y.r - x.r || x.i - y.i).map(x => x.b),
   }));
 
   // summary: keep the user's sentence, add one line naming strengths the job asks for that the profile supports
@@ -100,7 +100,10 @@ export function tailorDeterministic(profile, job) {
   const add = usable.filter(k => !inSummary.includes(k) && !/domain$/i.test(k)).slice(0, 3);
   let summary = profile.summary || '';
   const sources = { skills: {} };
-  if (add.length) {
+  if (opts.summaryShort) {
+    summary = summary.split(/(?<=[.!?])\s+/)[0] || summary; // shorter: keep the user's first sentence only
+    sources.summary = 'Shortened to your first sentence at your request';
+  } else if (add.length) {
     summary = `${summary.trim()}${summary && !/[.!?]$/.test(summary.trim()) ? '.' : ''} Strengths include ${sentenceList(add.map(phrase))}.`.trim();
     sources.summary = add.map(k => `${k}: ${why(k).replace(/^Source: /, '')}`).join(' · ');
   }
@@ -114,9 +117,9 @@ export function tailorDeterministic(profile, job) {
   return { resume, notes: { wanted, usable, skipped: wanted.filter(k => !have.has(k)) } };
 }
 
-async function llmSummary(profile, job, fallback) {
+async function llmSummary(profile, job, opts = {}) {
   const raw = await chat([
-    { role: 'system', content: `${GROUND_RULES}\nRewrite the candidate's resume summary in 2 sentences, emphasising what the job asks for ONLY where the profile supports it. Reply with the summary text only.` },
+    { role: 'system', content: `${GROUND_RULES}\nRewrite the candidate's resume summary in ${opts.summaryShort ? '1 short sentence' : '2 sentences'}, emphasising what the job asks for ONLY where the profile supports it. Reply with the summary text only.${(opts.instructions || []).length ? `\nChange requests to apply:\n- ${opts.instructions.join('\n- ')}` : ''}${(opts.styleRules || []).length ? `\nStyle rules:\n- ${opts.styleRules.join('\n- ')}` : ''}` },
     { role: 'user', content: `PROFILE:\n${profileText(profile)}\n\nJOB: ${job.title} at ${job.company}\n${job.description.slice(0, 2500)}` },
   ]);
   if (!raw) return null;
@@ -125,11 +128,11 @@ async function llmSummary(profile, job, fallback) {
   return issues.length ? { rejected: issues } : { text };
 }
 
-export async function tailorResume(profile, job) {
-  const out = tailorDeterministic(profile, job);
+export async function tailorResume(profile, job, opts = {}) {
+  const out = tailorDeterministic(profile, job, opts);
   out.warnings = [];
   try {
-    const r = await llmSummary(profile, job, out.resume.summary);
+    const r = await llmSummary(profile, job, opts);
     if (r?.text) { out.resume.summary = r.text; out.resume.sources.summary = 'Rewritten by the AI from your profile, checked against it'; }
     if (r?.rejected) out.warnings.push(`AI summary discarded because it ${r.rejected[0]}. Used the safe version.`);
   } catch (e) { out.warnings.push(`AI unavailable (${e.message}). Used the safe version.`); }

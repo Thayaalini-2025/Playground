@@ -207,3 +207,84 @@ test('cover letter API: downloads work and v1 has no diff', async () => {
     assert.match((await mammoth.extractRawText({ buffer: docx })).value, /Best regards/);
   } finally { s.close(); }
 });
+
+// ---------- feature 6: review and revise loop ----------
+const { parseNote, mergeOpts } = await import('../server/revise.js');
+const { get: dbGet } = await import('../server/store.js');
+
+test('notes map to options; the document a note names decides what changes', () => {
+  assert.deepEqual(parseNote('make the cover letter shorter').opts.length, 'short');
+  assert.equal(parseNote('make the cover letter shorter').target, 'cover');
+  assert.equal(parseNote('make the summary shorter').target, 'resume');
+  assert.equal(parseNote('more formal please').opts.tone, 'formal');
+  assert.equal(parseNote('add more metrics').opts.metrics, true);
+  assert.equal(parseNote('make it weirder').recognised, false);
+  const a = mergeOpts({}, parseNote('make the cover letter shorter'));
+  assert.deepEqual(a, { length: 'short' }); // the resume summary is left alone
+  const b = mergeOpts(a, parseNote('make the summary shorter'));
+  assert.deepEqual(b, { length: 'short', summaryShort: true });
+});
+
+test('a shorter summary keeps only the first sentence and drops the added line', () => {
+  const { resume } = tailorDeterministic(profile, job('nw-1'), { summaryShort: true });
+  assert.ok(!/Strengths include/.test(resume.summary));
+  assert.equal(resume.summary, profile.summary.split(/(?<=[.!?])\s+/)[0]);
+});
+
+test('more metrics puts numbered bullets first', () => {
+  const { resume } = tailorDeterministic(profile, job('orbit-1'), { metrics: true });
+  assert.match(resume.experience[1].bullets[0], /10 hours/);
+});
+
+test('revise -> new version keeps history and notes; approve and cancel are final', async () => {
+  const s = createApp({ searchOptions: { sources: [] } }).listen(0);
+  const base = `http://localhost:${s.address().port}/api`;
+  const call = async (p, b, m = 'POST') => { const r = await fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined }); return { status: r.status, body: await r.json().catch(() => ({})) }; };
+  try {
+    await call('/profile/sample');
+    await call('/search');
+    const { body: { draftId } } = await call(`/jobs/${encodeURIComponent('sample:nw-1')}/decision`, { decision: 'interested' }, 'PUT');
+
+    assert.equal((await call(`/drafts/${draftId}/revise`, { note: '  ' })).status, 400);
+    const r2 = await call(`/drafts/${draftId}/revise`, { note: 'make the cover letter shorter' });
+    assert.equal(r2.body.version, 2);
+    assert.deepEqual(r2.body.messages, ['Made it shorter']);
+    const odd = await call(`/drafts/${draftId}/revise`, { note: 'mention my love of sailing' });
+    assert.equal(odd.body.version, 3);
+    assert.match(odd.body.messages[0], /without an AI model/); // honest about what it could not do
+
+    const v1 = (await call(`/drafts/${draftId}?v=1`, null, 'GET')).body;
+    const v2 = (await call(`/drafts/${draftId}?v=2`, null, 'GET')).body;
+    assert.equal(v1.versions.length, 3);
+    assert.equal(v2.version.note, 'make the cover letter shorter');
+    assert.ok(v2.cover.diff.some(s => s.t === 'del')); // shows what changed vs v1
+    assert.ok(v2.cover.paragraphs.map(p => p.text).join(' ').length < v1.cover.paragraphs.map(p => p.text).join(' ').length);
+    assert.equal(v1.cover.diff, null);
+    assert.equal(dbGet().memory.notes.length, 2); // every note is kept for learning
+
+    assert.equal((await call(`/drafts/${draftId}/approve`, { version: 9 })).status, 404);
+    const ok = await call(`/drafts/${draftId}/approve`, { version: 2 });
+    assert.equal(ok.body.version, 2);
+    assert.equal((await call(`/drafts/${draftId}/approve`)).status, 409);
+    assert.equal((await call(`/drafts/${draftId}/revise`, { note: 'shorter' })).status, 409);
+    assert.equal((await call(`/drafts/${draftId}/cancel`)).status, 409);
+    assert.equal((await call('/summary', null, 'GET')).body.awaitingReview, 0);
+  } finally { s.close(); }
+});
+
+test('cancel returns the job to the shortlist, undecided', async () => {
+  const s = createApp({ searchOptions: { sources: [] } }).listen(0);
+  const base = `http://localhost:${s.address().port}/api`;
+  const call = async (p, b, m = 'POST') => { const r = await fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined }); return r.json(); };
+  try {
+    await call('/profile/sample');
+    await call('/search');
+    const { draftId } = await call(`/jobs/${encodeURIComponent('sample:orbit-1')}/decision`, { decision: 'interested' }, 'PUT');
+    await call(`/drafts/${draftId}/cancel`);
+    const { jobs: list } = await call('/jobs', null, 'GET');
+    assert.equal(list.find(j => j.id === 'sample:orbit-1').decision, null);
+    const again = await call(`/jobs/${encodeURIComponent('sample:orbit-1')}/decision`, { decision: 'interested' }, 'PUT');
+    assert.notEqual(again.draftId, draftId); // changing your mind starts a fresh draft
+    assert.equal((await call(`/drafts/${again.draftId}`, null, 'GET')).draft.status, 'review');
+  } finally { s.close(); }
+});
