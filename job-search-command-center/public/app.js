@@ -1,7 +1,7 @@
 import { $, $$, refreshSummary } from './lib.js';
 import * as views from './views.js';
 
-const titles = { profile: 'Profile', shortlist: 'Shortlist', review: 'Review queue', apps: 'Applications', learned: 'What I’ve learned' };
+const titles = { workspace: 'Workspace', profile: 'Profile', shortlist: 'Shortlist', review: 'Review queue', apps: 'Applications', learned: 'What I’ve learned' };
 
 export async function go(v) {
   $$('.view').forEach(e => e.classList.toggle('on', e.id === v));
@@ -21,4 +21,4 @@ $('#theme').onclick = () => {
 };
 
 const start = location.hash.slice(1);
-go(start in titles ? start : 'profile');
+go(start in titles ? start : 'workspace');
